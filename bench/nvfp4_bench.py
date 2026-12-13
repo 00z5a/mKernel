@@ -6,7 +6,8 @@
         bench/nvfp4_bench.py --op all
 
 Both paths get the same shapes and the same launch/reset pattern; every timed
-iteration is synchronized and fenced by a host barrier, then the per-rank
+iteration starts after a host barrier and a one-element NCCL all-reduce (the
+host barrier alone can leave the ranks milliseconds apart), then the per-rank
 median is maxed over ranks. TFLOPS is per GPU and counts 2*M*N*K of the GEMM.
 Weight quantization is done once outside the timer (offline in a real
 deployment). Activation quantization is timed separately and printed as
@@ -50,6 +51,7 @@ def timed(run, reset=None, warmup: int = 5, iters: int = 20) -> float:
         host_barrier()
         run()
     torch.cuda.synchronize()
+    one = torch.zeros(1, device="cuda")
     samples = []
     for _ in range(iters):
         if reset:
@@ -58,6 +60,9 @@ def timed(run, reset=None, warmup: int = 5, iters: int = 20) -> float:
         host_barrier()
         s = torch.cuda.Event(enable_timing=True)
         e = torch.cuda.Event(enable_timing=True)
+        # The stream waits for every rank here, so launch skew on the host is
+        # not timed as part of `run`.
+        dist.all_reduce(one)
         s.record()
         run()
         e.record()
