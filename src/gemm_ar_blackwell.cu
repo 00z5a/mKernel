@@ -329,8 +329,12 @@ __device__ __forceinline__ void fused_comp_sm(const fused_globals& G) {
             // holds 2,3. The comm side claims tiles by comm_row_idx == dev_idx %
             // NUM_DEVICES_PER_TILE, i.e. device d all-reduces sub-row d of every
             // cluster tile -- so the destination is the sub-row index itself,
-            // not a function of tile_id.
-            const int device_to_signal = (c_row_tile % 4) + (tile_col_id % 2) * 4;
+            // not a function of tile_id. With more than 4 devices the column
+            // tile's residue picks which group of 4 takes it.
+            constexpr int NUM_DEVICES_PER_TILE = 4;  // as on the comm side
+            constexpr int COL_CLASSES = config::NUM_DEVICES / NUM_DEVICES_PER_TILE;
+            const int device_to_signal = (c_row_tile % NUM_DEVICES_PER_TILE) +
+                (tile_col_id % COL_CLASSES) * NUM_DEVICES_PER_TILE;
 
             // NOTE: there is no need to use a warpgroup::sync() here, becuase the thread issuing
             // the TMA store is also the thread doing the TMA wait, so the signal will not be sent
