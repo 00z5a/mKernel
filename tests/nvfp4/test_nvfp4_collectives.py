@@ -140,7 +140,7 @@ def main() -> int:
     p.add_argument("--rs-shapes", type=int_list, default=[4096, 16384],
                    help="GEMM+RS global M (N=K=4096 by default)")
     p.add_argument("--ag-local-m", type=int_list, default=[512, 1000, 2048])
-    p.add_argument("--ar-shapes", type=int_list, default=[2048, 4096, 8192])
+    p.add_argument("--ar-shapes", type=int_list, default=[2048, 4096, 8192, 16384, 32768])
     p.add_argument("--ag-skew-ms", type=int, default=0,
                    help="AG+GEMM: rank r launches r * this many ms late")
     p.add_argument("--n", type=int, default=4096)

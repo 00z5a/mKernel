@@ -1,10 +1,13 @@
 # mKernel NVFP4 path (Blackwell, sm_103a)
 
 NVFP4 versions of GEMM+ReduceScatter, AllGather+GEMM, GEMM+AllReduce and MoE Dispatch+GEMM for a single
-NVSwitch node. They are separate libraries next to the BF16 ones; the BF16 kernels are not changed.
+NVSwitch node. They are separate libraries next to the BF16 ones. The BF16 kernels are not changed, apart from
+a fix in `gemm_ar_blackwell` for builds with 4 GPUs.
 
-Status: run on 2 GPUs of one B300 node (built with `INTRA_NUM_DEVICES=2`). The default 8-GPU configuration
-compiles but has not been run yet, and performance has not been measured.
+Status: the correctness tests have run on one B300 node with 2, 4 and 8 GPUs (`INTRA_NUM_DEVICES`). Against the
+BF16 kernels on 8 GPUs, with activations already in NVFP4, it is faster for GEMM+RS and AG+GEMM, about even for
+GEMM+AR (slower at the largest shape) and slower for MoE Dispatch+GEMM. `make bench-nvfp4` prints the comparison and
+the cost of quantizing the activations.
 
 ## Format
 
