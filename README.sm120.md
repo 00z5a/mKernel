@@ -107,8 +107,7 @@ driver 615.78.08, CUDA 13.4, PyTorch 2.14.1, NCCL 2.30.7, BF16.
 
 These runs, and all timings further down, used the first version of these
 kernels. Sending only the needed rows across sockets and launching without a
-barrier came later: that code compiles for `sm_120a` and passes the CPU models,
-but **has not been run on GPUs**.
+barrier came later.
 
 - All six operators pass `--check` and 50 `--stress` iterations on 8 GPUs with
   `--vnode 4`. The MoE operators were checked with uniform and multinomial
@@ -116,6 +115,12 @@ but **has not been run on GPUs**.
 - The MoE operators also pass on 2 and 4 GPUs of one socket, with and without
   `--vnode`.
 - Relative error against an fp32 reference: 1.66e-3 to 4.56e-3.
+
+The second version, which sends only the needed rows across sockets and launches
+without a barrier, passes the same checks: all six operators on 8 GPUs with
+`--vnode 4` and on 4 GPUs of one socket, including 50 `--stress` iterations and
+bursts of calls with no barrier in between. With real weights, end to end, it has
+been run on **4 GPUs of one socket only** (PyTorch 2.13), not on 8.
 
 ## Performance
 
