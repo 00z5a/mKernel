@@ -247,6 +247,8 @@ __device__ inline void group_gemm_fused(const fused_globals &G, const int sm_idx
     int stage = 0;
     uint32_t phasebits = 0xFFFF0000;
     constexpr int num_iters = fused_globals::H / fused_globals::RED_BLOCK;
+    static_assert(num_iters >= fused_globals::PIPELINE_STAGES,
+                  "each task must load every pipeline stage at least once");
     constexpr int col_blocks = fused_globals::I / fused_globals::COL_BLOCK;
 
     // Under DISPATCH_GEMM_LOCAL_FIRST we walk all experts' pure-local row_blocks
@@ -313,7 +315,9 @@ __device__ inline void group_gemm_fused(const fused_globals &G, const int sm_idx
                             if (l_id == 0) {
                                 wait(inputs_finished[stage], get_phasebit<1>(phasebits, stage));
                                 update_phasebit<1>(phasebits, stage);
-                                if (red_idx == fused_globals::PIPELINE_STAGES - 1) {
+                                // The output tile shares memory with the last stage: wait for the
+                                // previous store once per task, before that stage is first loaded.
+                                if (red_idx < fused_globals::PIPELINE_STAGES && stage == fused_globals::PIPELINE_STAGES - 1) {
                                     wait(outputs_finished, get_phasebit<1>(phasebits, fused_globals::PIPELINE_STAGES));
                                     update_phasebit<1>(phasebits, fused_globals::PIPELINE_STAGES);
                                 }
